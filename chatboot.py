@@ -3,6 +3,8 @@
 
 import pandas as pd
 
+from datetime import date
+
 # LEER LA BASE DE DATOS DE CLIENTES
 clientes = pd.read_excel("clientes_sisit.xlsx", sheet_name="Clientes")
 
@@ -10,6 +12,8 @@ clientes = pd.read_excel("clientes_sisit.xlsx", sheet_name="Clientes")
 facturas = pd.read_excel("clientes_sisit.xlsx", sheet_name="Facturas")
 
 print("¡Base de datos conectada correctamente!")
+
+print(facturas.columns.tolist())
 
 # BUSCAR CLIENTE POR DNI
 
@@ -32,6 +36,31 @@ def buscar_facturas(id_cliente):
     resultado = facturas[facturas["Cliente"] == id_cliente]
 
     return resultado
+
+    # VERIFICAR ESTADO DE VENCIMIENTO
+
+def verificar_vencimiento(fecha_vencimiento):
+
+    fecha_actual = date.today()
+
+    fecha_vencimiento = pd.to_datetime(
+        fecha_vencimiento,
+        errors="coerce"
+    )
+
+    if pd.isna(fecha_vencimiento):
+        return "Fecha no disponible"
+
+    fecha_vencimiento = fecha_vencimiento.date()
+
+    if fecha_vencimiento < fecha_actual:
+        return "Vencida"
+
+    elif fecha_vencimiento == fecha_actual:
+        return "Vence hoy"
+
+    else:
+        return "Vigente"
 
 # CONSULTAR DATOS DEL CLIENTE
 def consultar_cliente():
@@ -201,8 +230,33 @@ def menu_facturacion():
                 print("\nNo encontramos un cliente con ese DNI.")
 
         elif opcion == "3":
-            print("\nPara consultar tu fecha de vencimiento,")
-            print("te recomendamos comunicarte con un asesor.")
+            dni = input("\nIngresa tu DNI: ")
+            resultado = buscar_cliente(dni)
+
+            if resultado is not None:
+                mis_facturas = buscar_facturas(resultado["ID"])
+
+                if not mis_facturas.empty:
+                    print("\nEstas son tus fechas de vencimiento:\n")
+
+                    for _, factura in mis_facturas.iterrows():
+                        estado_vencimiento = verificar_vencimiento(
+                            factura["Vencimiento"]
+                        )
+
+                        print("Período:", factura["Período"])
+                        print("Importe: $", factura["Importe"])
+                        print("Fecha de vencimiento:", factura["Vencimiento"])
+                        print("Estado:", factura["Estado"])
+                        print("Situación:", estado_vencimiento)
+                        print("-------------------")
+
+                else:
+                    print("\nNo tienes facturas registradas.")
+
+            else:
+                print("\nNo encontramos un cliente con ese DNI.")
+            
 
         elif opcion == "4":
             print("\n¡Por supuesto! Vamos a registrar tu consulta.")
@@ -273,7 +327,6 @@ def menu_principal():
 
 # INICIAR RAMA
 menu_principal()
-
 
 
 
